@@ -1,0 +1,2459 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ASO Manager</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: white;
+            color: #333;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background-color: #228B22;
+            color: white;
+            padding: 15px;
+            text-align: center;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .tabs {
+            display: flex;
+            background-color: #f0f0f0;
+            border-bottom: 2px solid #228B22;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 12px;
+            background-color: #e8e8e8;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            color: #228B22;
+            border-right: 1px solid #ccc;
+            transition: background-color 0.3s;
+        }
+
+        .tab:last-child {
+            border-right: none;
+        }
+
+        .tab.active {
+            background-color: #228B22;
+            color: white;
+        }
+
+        .tab:hover:not(.active) {
+            background-color: #d0d0d0;
+        }
+
+        .content {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .setup-form {
+            max-width: 500px;
+            margin: 0 auto;
+            background-color: #f9f9f9;
+            padding: 25px;
+            border-radius: 10px;
+            border: 2px solid #228B22;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #228B22;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #228B22;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .btn {
+            background-color: #228B22;
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            margin: 5px;
+            transition: background-color 0.3s;
+        }
+
+        .btn:hover {
+            background-color: #1F7A1F;
+        }
+
+        .btn-small {
+            padding: 8px 15px;
+            font-size: 12px;
+        }
+
+        .company-info {
+            background-color: #f0f8f0;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border: 2px solid #228B22;
+        }
+
+        .company-info h3 {
+            color: #228B22;
+            margin-bottom: 10px;
+        }
+
+        .dashboard-content {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 30px;
+            margin-bottom: 20px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .chart-container {
+            background-color: #f0f8f0;
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid #228B22;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 300px;
+        }
+
+        .chart-container canvas {
+            max-width: 100%;
+            max-height: 100%;
+        }
+
+        .stat-card {
+            background-color: #f0f8f0;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            border: 2px solid #228B22;
+        }
+
+        .stat-number {
+            font-size: 24px;
+            font-weight: bold;
+            color: #228B22;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .employee-list {
+            background-color: #f9f9f9;
+            border-radius: 10px;
+            padding: 15px;
+            border: 2px solid #228B22;
+        }
+
+        .employee-item {
+            background-color: white;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            border-left: 4px solid #228B22;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .employee-info h4 {
+            color: #228B22;
+            margin-bottom: 5px;
+        }
+
+        .employee-info p {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .status {
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .status.vencido {
+            background-color: #ffebee;
+            color: #c62828;
+        }
+
+        .status.em-dia {
+            background-color: #e8f5e8;
+            color: #2e7d32;
+        }
+
+        .status.vencendo {
+            background-color: #fff3e0;
+            color: #f57c00;
+        }
+
+        .footer {
+            background-color: #228B22;
+            color: white;
+            text-align: center;
+            padding: 10px;
+            font-size: 10px;
+            margin-top: auto;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        @media (max-width: 600px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            
+            .dashboard-content {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .employee-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+            
+            .chart-container {
+                min-height: 250px;
+            }
+        }
+
+        .section-title {
+            color: #228B22;
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #228B22;
+            padding-bottom: 5px;
+        }
+
+        .add-new {
+            background-color: #e8f5e8;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 2px dashed #228B22;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 10% auto;
+            padding: 20px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 500px;
+            border: 2px solid #228B22;
+        }
+
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close:hover {
+            color: #228B22;
+        }
+
+        .btn-delete {
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 8px 10px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.3s;
+            min-width: 40px;
+        }
+
+        .btn-delete:hover {
+            background-color: #c82333;
+        }
+
+        .btn-edit {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 8px 10px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.3s;
+            min-width: 40px;
+        }
+
+        .btn-edit:hover {
+            background-color: #0056b3;
+        }
+
+        .notification-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 2000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .notification-content {
+            background-color: white;
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            border: 3px solid #dc3545;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .notification-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .notification-title {
+            color: #dc3545;
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .notification-subtitle {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .notification-section {
+            margin-bottom: 20px;
+        }
+
+        .notification-section h4 {
+            color: #228B22;
+            font-size: 16px;
+            margin-bottom: 10px;
+            border-bottom: 2px solid #228B22;
+            padding-bottom: 5px;
+        }
+
+        .notification-employee {
+            background-color: #f8f9fa;
+            padding: 12px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            border-left: 4px solid #dc3545;
+        }
+
+        .notification-employee.warning {
+            border-left-color: #f57c00;
+        }
+
+        .notification-employee-name {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .notification-employee-info {
+            font-size: 12px;
+            color: #666;
+            line-height: 1.4;
+        }
+
+        .notification-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 25px;
+        }
+
+        .btn-notification {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background-color: #228B22;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #1F7A1F;
+        }
+
+        .btn-secondary {
+            background-color: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background-color: #545b62;
+        }
+
+        /* Sistema de mensagens personalizadas */
+        .message-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 3000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .message-content {
+            background-color: white;
+            border-radius: 10px;
+            padding: 25px;
+            max-width: 400px;
+            width: 90%;
+            text-align: center;
+            border: 3px solid #228B22;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            animation: messageSlideIn 0.3s ease-out;
+        }
+
+        @keyframes messageSlideIn {
+            from {
+                transform: translateY(-30px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .message-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .message-text {
+            font-size: 16px;
+            margin-bottom: 20px;
+            line-height: 1.4;
+            color: #333;
+        }
+
+        .message-success {
+            border-color: #28a745;
+        }
+
+        .message-success .message-icon {
+            color: #28a745;
+        }
+
+        .message-warning {
+            border-color: #ffc107;
+        }
+
+        .message-warning .message-icon {
+            color: #ffc107;
+        }
+
+        .message-error {
+            border-color: #dc3545;
+        }
+
+        .message-error .message-icon {
+            color: #dc3545;
+        }
+
+        .message-info {
+            border-color: #17a2b8;
+        }
+
+        .message-info .message-icon {
+            color: #17a2b8;
+        }
+
+        .confirm-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .btn-confirm {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-confirm-yes {
+            background-color: #28a745;
+            color: white;
+        }
+
+        .btn-confirm-yes:hover {
+            background-color: #218838;
+        }
+
+        .btn-confirm-no {
+            background-color: #6c757d;
+            color: white;
+        }
+
+        .btn-confirm-no:hover {
+            background-color: #545b62;
+        }
+
+        .prompt-input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #228B22;
+            border-radius: 5px;
+            font-size: 14px;
+            margin: 15px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        ASO Manager
+    </div>
+
+    <div class="tabs">
+        <button class="tab active" onclick="showTab('dashboard')">Dashboard</button>
+        <button class="tab" onclick="showTab('empregados')">Empregados</button>
+        <button class="tab" onclick="showTab('relatorios')">Relatórios</button>
+    </div>
+
+    <div class="content">
+        <!-- Setup inicial -->
+        <div id="setup" class="setup-form">
+            <h2 style="text-align: center; color: #228B22; margin-bottom: 20px;">Configuração Inicial</h2>
+            
+            <h3 style="color: #228B22; margin-bottom: 15px;">Informações da Empresa</h3>
+            <div class="form-group">
+                <label>Nome da Empresa:</label>
+                <input type="text" id="companyName" required>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>CNPJ:</label>
+                    <input type="text" id="companyCNPJ" required>
+                </div>
+                <div class="form-group">
+                    <label>E-mail:</label>
+                    <input type="email" id="companyEmail" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Endereço:</label>
+                <input type="text" id="companyAddress" required>
+            </div>
+
+            <h3 style="color: #228B22; margin: 20px 0 15px 0;">Responsável pelo Controle</h3>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Nome:</label>
+                    <input type="text" id="responsibleName" required>
+                </div>
+                <div class="form-group">
+                    <label>Cargo/Função:</label>
+                    <input type="text" id="responsiblePosition" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>E-mail:</label>
+                <input type="email" id="responsibleEmail" required>
+            </div>
+
+            <button class="btn" onclick="saveSetup()" style="width: 100%; margin-top: 20px;">Salvar Configurações</button>
+        </div>
+
+        <!-- Dashboard -->
+        <div id="dashboard" class="hidden">
+            <div class="company-info">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <h3>Informações da Empresa</h3>
+                    <div style="display: flex; gap: 10px;">
+                        <button class="btn btn-small" onclick="editCompanyData()" style="background-color: #007bff;">✏️ Editar</button>
+                        <button class="btn btn-small" onclick="deleteCompanyData()" style="background-color: #dc3545;">🗑️ Apagar</button>
+                    </div>
+                </div>
+                <div id="companyDisplay"></div>
+            </div>
+
+            <div class="section-title">Resumo ASOs</div>
+            <div class="dashboard-content">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-number" id="vencidosCount">0</div>
+                        <div class="stat-label">ASOs Vencidos</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="emDiaCount">0</div>
+                        <div class="stat-label">ASOs em Dia</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="vencendoCount">0</div>
+                        <div class="stat-label">Vencendo em 30 dias</div>
+                    </div>
+                </div>
+                
+                <div class="chart-container">
+                    <canvas id="asoChart" width="300" height="300"></canvas>
+                </div>
+            </div>
+
+            <div class="section-title">Lista Rápida de Empregados</div>
+            <div class="employee-list" id="quickEmployeeList">
+                <p style="text-align: center; color: #666;">Nenhum empregado cadastrado</p>
+            </div>
+        </div>
+
+        <!-- Empregados -->
+        <div id="empregados" class="hidden">
+            <div class="section-title">Cadastrar Novo Empregado</div>
+            <div class="add-new">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Nome:</label>
+                        <input type="text" id="employeeName">
+                    </div>
+                    <div class="form-group">
+                        <label>Cargo/Função:</label>
+                        <select id="employeePosition">
+                            <option value="">Selecione...</option>
+                        </select>
+                        <button class="btn btn-small" onclick="addNewPosition()">Novo Cargo</button>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Setor:</label>
+                        <select id="employeeSector">
+                            <option value="">Selecione...</option>
+                        </select>
+                        <button class="btn btn-small" onclick="addNewSector()">Novo Setor</button>
+                    </div>
+                    <div class="form-group">
+                        <label>Data de Admissão:</label>
+                        <input type="date" id="admissionDate">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Tipo de ASO:</label>
+                        <select id="asoType">
+                            <option value="">Selecione...</option>
+                            <option value="Admissional">Admissional</option>
+                            <option value="Periódico Anual">Periódico Anual</option>
+                            <option value="Mudança de Riscos">Mudança de Riscos</option>
+                            <option value="Demissional">Demissional</option>
+                            <option value="Retorno ao Trabalho">Retorno ao Trabalho</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Data do ASO:</label>
+                        <input type="date" id="asoDate" onchange="calculateExpiryDate()">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Data de Vencimento (automático):</label>
+                        <input type="date" id="expiryDate" readonly style="background-color: #f0f0f0;">
+                    </div>
+                    <div class="form-group">
+                        <!-- Campo vazio para manter o layout -->
+                    </div>
+                </div>
+                <button class="btn" onclick="addEmployee()">Cadastrar Empregado</button>
+            </div>
+
+            <div class="section-title">Empregados Cadastrados</div>
+            
+            <!-- Filtros para a lista de empregados -->
+            <div class="add-new" style="margin-bottom: 20px;">
+                <h4 style="color: #228B22; margin-bottom: 15px;">🔍 Filtrar Empregados</h4>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Filtrar por Status do ASO:</label>
+                        <select id="employeeStatusFilter" onchange="applyEmployeeFilters()">
+                            <option value="">Todos os Status</option>
+                            <option value="vencidos">Apenas ASOs Vencidos</option>
+                            <option value="vencendo">Apenas Vencendo em 30 dias</option>
+                            <option value="criticos">ASOs Críticos (Vencidos + Vencendo)</option>
+                            <option value="em-dia">Apenas ASOs em Dia</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Filtrar por Setor:</label>
+                        <select id="employeeSectorFilter" onchange="applyEmployeeFilters()">
+                            <option value="">Todos os Setores</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Filtrar por Cargo:</label>
+                        <select id="employeePositionFilter" onchange="applyEmployeeFilters()">
+                            <option value="">Todos os Cargos</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Ordenar por:</label>
+                        <select id="employeeSortFilter" onchange="applyEmployeeFilters()">
+                            <option value="nome">Nome do Empregado</option>
+                            <option value="vencimento">Data de Vencimento ASO</option>
+                            <option value="setor">Setor</option>
+                            <option value="cargo">Cargo</option>
+                            <option value="admissao">Data de Admissão</option>
+                        </select>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <button class="btn btn-small" onclick="clearEmployeeFilters()">Limpar Filtros</button>
+                    <span id="employeeFilterCount" style="color: #666; font-size: 14px; align-self: center;"></span>
+                </div>
+            </div>
+
+            <div class="employee-list" id="employeeList">
+                <p style="text-align: center; color: #666;">Nenhum empregado cadastrado</p>
+            </div>
+            <button class="btn" onclick="shareEmployeesWhatsApp()" style="margin-top: 15px;">Compartilhar no WhatsApp</button>
+        </div>
+
+        <!-- Relatórios -->
+        <div id="relatorios" class="hidden">
+            <div class="company-info">
+                <h3>Informações da Empresa</h3>
+                <div id="reportCompanyDisplay"></div>
+            </div>
+
+            <div class="section-title">Filtros de Relatório</div>
+            <div class="add-new" style="margin-bottom: 20px;">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Filtrar por Status:</label>
+                        <select id="statusFilter" onchange="applyFilters()">
+                            <option value="vencidos">Apenas ASOs Vencidos</option>
+                            <option value="vencendo">Apenas Vencendo em 30 dias</option>
+                            <option value="criticos">ASOs Críticos (Vencidos + Vencendo)</option>
+                            <option value="todos">Todos os ASOs</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Filtrar por Setor:</label>
+                        <select id="sectorFilter" onchange="applyFilters()">
+                            <option value="">Todos os Setores</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Filtrar por Cargo:</label>
+                        <select id="positionFilter" onchange="applyFilters()">
+                            <option value="">Todos os Cargos</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Ordenar por:</label>
+                        <select id="sortFilter" onchange="applyFilters()">
+                            <option value="vencimento">Data de Vencimento</option>
+                            <option value="nome">Nome do Empregado</option>
+                            <option value="setor">Setor</option>
+                            <option value="cargo">Cargo</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="btn btn-small" onclick="clearFilters()">Limpar Filtros</button>
+            </div>
+
+            <div class="section-title">
+                <span id="reportTitle">Relatório de ASOs Vencidos</span>
+                <span id="reportCount" style="font-size: 14px; color: #666; font-weight: normal;"></span>
+            </div>
+            
+            <div class="stats-grid" style="margin-bottom: 20px;">
+                <div class="stat-card">
+                    <div class="stat-number" id="reportVencidosCount">0</div>
+                    <div class="stat-label">ASOs Vencidos</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="reportVencendoCount">0</div>
+                    <div class="stat-label">Vencendo em 30 dias</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="reportCriticosCount">0</div>
+                    <div class="stat-label">Total Críticos</div>
+                </div>
+            </div>
+
+            <div class="employee-list" id="reportEmployeeList">
+                <p style="text-align: center; color: #666;">Nenhum empregado cadastrado</p>
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-top: 15px; flex-wrap: wrap;">
+                <button class="btn" onclick="shareReportWhatsApp()">📱 Compartilhar via WhatsApp</button>
+                <button class="btn" onclick="closeReportAndGoToDashboard()" style="background-color: #17a2b8;">🏠 Fechar Relatório</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para novos cargos/setores -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h3 id="modalTitle" style="color: #228B22; margin-bottom: 15px;"></h3>
+            <div class="form-group">
+                <label id="modalLabel"></label>
+                <input type="text" id="modalInput">
+            </div>
+            <button class="btn" onclick="saveModalData()">Salvar</button>
+        </div>
+    </div>
+
+    <!-- Modal para editar empregado -->
+    <div id="editModal" class="modal">
+        <div class="modal-content" style="max-width: 600px;">
+            <span class="close" onclick="closeEditModal()">&times;</span>
+            <h3 style="color: #228B22; margin-bottom: 15px;">Editar Empregado</h3>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Nome:</label>
+                    <input type="text" id="editEmployeeName">
+                </div>
+                <div class="form-group">
+                    <label>Cargo/Função:</label>
+                    <select id="editEmployeePosition">
+                        <option value="">Selecione...</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Setor:</label>
+                    <select id="editEmployeeSector">
+                        <option value="">Selecione...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Data de Admissão:</label>
+                    <input type="date" id="editAdmissionDate">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Tipo de ASO:</label>
+                    <select id="editAsoType">
+                        <option value="">Selecione...</option>
+                        <option value="Admissional">Admissional</option>
+                        <option value="Periódico Anual">Periódico Anual</option>
+                        <option value="Mudança de Riscos">Mudança de Riscos</option>
+                        <option value="Demissional">Demissional</option>
+                        <option value="Retorno ao Trabalho">Retorno ao Trabalho</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Data do ASO:</label>
+                    <input type="date" id="editAsoDate" onchange="calculateEditExpiryDate()">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Data de Vencimento (automático):</label>
+                    <input type="date" id="editExpiryDate" readonly style="background-color: #f0f0f0;">
+                </div>
+                <div class="form-group">
+                    <!-- Campo vazio para manter o layout -->
+                </div>
+            </div>
+            
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <button class="btn" onclick="saveEditEmployee()">Salvar Alterações</button>
+                <button class="btn" onclick="closeEditModal()" style="background-color: #6c757d;">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para editar dados da empresa -->
+    <div id="editCompanyModal" class="modal">
+        <div class="modal-content" style="max-width: 600px;">
+            <span class="close" onclick="closeEditCompanyModal()">&times;</span>
+            <h3 style="color: #228B22; margin-bottom: 15px;">Editar Dados da Empresa</h3>
+            
+            <h4 style="color: #228B22; margin-bottom: 10px;">Informações da Empresa</h4>
+            <div class="form-group">
+                <label>Nome da Empresa:</label>
+                <input type="text" id="editCompanyName" required>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>CNPJ:</label>
+                    <input type="text" id="editCompanyCNPJ" required>
+                </div>
+                <div class="form-group">
+                    <label>E-mail:</label>
+                    <input type="email" id="editCompanyEmail" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Endereço:</label>
+                <input type="text" id="editCompanyAddress" required>
+            </div>
+
+            <h4 style="color: #228B22; margin: 20px 0 10px 0;">Responsável pelo Controle</h4>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Nome:</label>
+                    <input type="text" id="editResponsibleName" required>
+                </div>
+                <div class="form-group">
+                    <label>Cargo/Função:</label>
+                    <input type="text" id="editResponsiblePosition" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>E-mail:</label>
+                <input type="email" id="editResponsibleEmail" required>
+            </div>
+            
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <button class="btn" onclick="saveEditCompany()">Salvar Alterações</button>
+                <button class="btn" onclick="closeEditCompanyModal()" style="background-color: #6c757d;">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sistema de mensagens personalizadas -->
+    <div id="messageOverlay" class="message-overlay">
+        <div id="messageContent" class="message-content">
+            <div id="messageIcon" class="message-icon"></div>
+            <div id="messageText" class="message-text"></div>
+            <div id="messageButtons">
+                <button class="btn-notification btn-primary" onclick="closeMessage()">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notificação de ASOs críticos -->
+    <div id="notificationOverlay" class="notification-overlay">
+        <div class="notification-content">
+            <div class="notification-header">
+                <div class="notification-title">
+                    ⚠️ ATENÇÃO: ASOs Críticos Detectados!
+                </div>
+                <div class="notification-subtitle">
+                    Existem ASOs que precisam de sua atenção imediata
+                </div>
+            </div>
+            
+            <div id="notificationBody">
+                <!-- Conteúdo será preenchido dinamicamente -->
+            </div>
+            
+            <div class="notification-buttons">
+                <button class="btn-notification btn-primary" onclick="goToEmployees()">
+                    Ver Lista de Empregados
+                </button>
+                <button class="btn-notification btn-secondary" onclick="closeNotification()">
+                    Fechar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        Prevst Tecnologia - contatoprevst@gmail.com - Todos os direitos reservados - 2025 ©
+    </div>
+
+    <script>
+        // Dados globais
+        let companyData = {};
+        let employees = [];
+        let positions = ['Auxiliar', 'Técnico', 'Analista', 'Coordenador', 'Gerente'];
+        let sectors = ['Administrativo', 'Operacional', 'Vendas', 'RH', 'TI'];
+        let modalType = '';
+        let asoChart = null;
+        let editingEmployeeId = null;
+
+        // Inicialização
+        window.onload = function() {
+            loadData();
+            if (Object.keys(companyData).length === 0) {
+                document.getElementById('setup').style.display = 'block';
+            } else {
+                document.getElementById('setup').style.display = 'none';
+                showTab('dashboard');
+                updateDisplay();
+                // Verificar e mostrar notificações após carregar os dados
+                setTimeout(checkAndShowNotifications, 500);
+            }
+            populateSelects();
+        };
+
+        // Gerenciamento de dados
+        function saveData() {
+            localStorage.setItem('asoCompanyData', JSON.stringify(companyData));
+            localStorage.setItem('asoEmployees', JSON.stringify(employees));
+            localStorage.setItem('asoPositions', JSON.stringify(positions));
+            localStorage.setItem('asoSectors', JSON.stringify(sectors));
+        }
+
+        function loadData() {
+            const savedCompany = localStorage.getItem('asoCompanyData');
+            const savedEmployees = localStorage.getItem('asoEmployees');
+            const savedPositions = localStorage.getItem('asoPositions');
+            const savedSectors = localStorage.getItem('asoSectors');
+
+            if (savedCompany) companyData = JSON.parse(savedCompany);
+            if (savedEmployees) employees = JSON.parse(savedEmployees);
+            if (savedPositions) positions = JSON.parse(savedPositions);
+            if (savedSectors) sectors = JSON.parse(savedSectors);
+        }
+
+        // Setup inicial
+        function saveSetup() {
+            const requiredFields = ['companyName', 'companyCNPJ', 'companyEmail', 'companyAddress', 'responsibleName', 'responsiblePosition', 'responsibleEmail'];
+            
+            for (let field of requiredFields) {
+                if (!document.getElementById(field).value.trim()) {
+                    showMessage('Por favor, preencha todos os campos obrigatórios.', 'warning');
+                    return;
+                }
+            }
+
+            companyData = {
+                name: document.getElementById('companyName').value,
+                cnpj: document.getElementById('companyCNPJ').value,
+                email: document.getElementById('companyEmail').value,
+                address: document.getElementById('companyAddress').value,
+                responsible: {
+                    name: document.getElementById('responsibleName').value,
+                    position: document.getElementById('responsiblePosition').value,
+                    email: document.getElementById('responsibleEmail').value
+                }
+            };
+
+            saveData();
+            document.getElementById('setup').style.display = 'none';
+            showTab('dashboard');
+            updateDisplay();
+        }
+
+        // Navegação entre abas
+        function showTab(tabName) {
+            const tabs = document.querySelectorAll('.tab');
+            const contents = ['dashboard', 'empregados', 'relatorios'];
+
+            tabs.forEach(tab => tab.classList.remove('active'));
+            contents.forEach(content => document.getElementById(content).classList.add('hidden'));
+
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.remove('hidden');
+
+            if (tabName === 'dashboard' || tabName === 'relatorios') {
+                updateDisplay();
+            }
+        }
+
+        // Gerenciamento de empregados
+        function populateSelects() {
+            const positionSelect = document.getElementById('employeePosition');
+            const sectorSelect = document.getElementById('employeeSector');
+
+            positionSelect.innerHTML = '<option value="">Selecione...</option>';
+            sectorSelect.innerHTML = '<option value="">Selecione...</option>';
+
+            positions.forEach(position => {
+                positionSelect.innerHTML += `<option value="${position}">${position}</option>`;
+            });
+
+            sectors.forEach(sector => {
+                sectorSelect.innerHTML += `<option value="${sector}">${sector}</option>`;
+            });
+        }
+
+        function calculateExpiryDate() {
+            const asoDate = document.getElementById('asoDate').value;
+            if (asoDate) {
+                const date = new Date(asoDate);
+                date.setFullYear(date.getFullYear() + 1);
+                document.getElementById('expiryDate').value = date.toISOString().split('T')[0];
+            }
+        }
+
+        function addEmployee() {
+            const name = document.getElementById('employeeName').value;
+            const position = document.getElementById('employeePosition').value;
+            const sector = document.getElementById('employeeSector').value;
+            const admissionDate = document.getElementById('admissionDate').value;
+            const asoType = document.getElementById('asoType').value;
+            const asoDate = document.getElementById('asoDate').value;
+            const expiryDate = document.getElementById('expiryDate').value;
+
+            if (!name || !position || !sector || !admissionDate || !asoType || !asoDate) {
+                showMessage('Por favor, preencha todos os campos.', 'warning');
+                return;
+            }
+
+            const employee = {
+                id: Date.now(),
+                name,
+                position,
+                sector,
+                admissionDate,
+                asoType,
+                asoDate,
+                expiryDate
+            };
+
+            employees.push(employee);
+            saveData();
+            clearEmployeeForm();
+            updateEmployeeList();
+            showMessage('Empregado cadastrado com sucesso!', 'success');
+        }
+
+        function clearEmployeeForm() {
+            document.getElementById('employeeName').value = '';
+            document.getElementById('employeePosition').value = '';
+            document.getElementById('employeeSector').value = '';
+            document.getElementById('admissionDate').value = '';
+            document.getElementById('asoType').value = '';
+            document.getElementById('asoDate').value = '';
+            document.getElementById('expiryDate').value = '';
+        }
+
+        function editEmployee(employeeId) {
+            const employee = employees.find(emp => emp.id === employeeId);
+            if (!employee) return;
+
+            editingEmployeeId = employeeId;
+
+            // Preencher os campos do modal de edição
+            document.getElementById('editEmployeeName').value = employee.name;
+            document.getElementById('editEmployeePosition').value = employee.position;
+            document.getElementById('editEmployeeSector').value = employee.sector;
+            document.getElementById('editAdmissionDate').value = employee.admissionDate;
+            document.getElementById('editAsoType').value = employee.asoType || '';
+            document.getElementById('editAsoDate').value = employee.asoDate;
+            document.getElementById('editExpiryDate').value = employee.expiryDate;
+
+            // Preencher os selects de edição
+            populateEditSelects();
+
+            // Mostrar o modal
+            document.getElementById('editModal').style.display = 'block';
+        }
+
+        function populateEditSelects() {
+            const positionSelect = document.getElementById('editEmployeePosition');
+            const sectorSelect = document.getElementById('editEmployeeSector');
+
+            positionSelect.innerHTML = '<option value="">Selecione...</option>';
+            sectorSelect.innerHTML = '<option value="">Selecione...</option>';
+
+            positions.forEach(position => {
+                positionSelect.innerHTML += `<option value="${position}">${position}</option>`;
+            });
+
+            sectors.forEach(sector => {
+                sectorSelect.innerHTML += `<option value="${sector}">${sector}</option>`;
+            });
+        }
+
+        function calculateEditExpiryDate() {
+            const asoDate = document.getElementById('editAsoDate').value;
+            if (asoDate) {
+                const date = new Date(asoDate);
+                date.setFullYear(date.getFullYear() + 1);
+                document.getElementById('editExpiryDate').value = date.toISOString().split('T')[0];
+            }
+        }
+
+        function saveEditEmployee() {
+            const name = document.getElementById('editEmployeeName').value;
+            const position = document.getElementById('editEmployeePosition').value;
+            const sector = document.getElementById('editEmployeeSector').value;
+            const admissionDate = document.getElementById('editAdmissionDate').value;
+            const asoType = document.getElementById('editAsoType').value;
+            const asoDate = document.getElementById('editAsoDate').value;
+            const expiryDate = document.getElementById('editExpiryDate').value;
+
+            if (!name || !position || !sector || !admissionDate || !asoType || !asoDate) {
+                showMessage('Por favor, preencha todos os campos.', 'warning');
+                return;
+            }
+
+            // Encontrar e atualizar o empregado
+            const employeeIndex = employees.findIndex(emp => emp.id === editingEmployeeId);
+            if (employeeIndex !== -1) {
+                employees[employeeIndex] = {
+                    id: editingEmployeeId,
+                    name,
+                    position,
+                    sector,
+                    admissionDate,
+                    asoType,
+                    asoDate,
+                    expiryDate
+                };
+
+                saveData();
+                updateEmployeeList();
+                updateDisplay(); // Atualiza dashboard e relatórios
+                closeEditModal();
+                showMessage('Dados do empregado atualizados com sucesso!', 'success');
+            }
+        }
+
+        function closeEditModal() {
+            document.getElementById('editModal').style.display = 'none';
+            editingEmployeeId = null;
+        }
+
+        async function deleteEmployee(employeeId) {
+            const employee = employees.find(emp => emp.id === employeeId);
+            if (!employee) return;
+
+            const confirmDelete = await showConfirm(`Tem certeza que deseja excluir o empregado "${employee.name}"?\n\nEsta ação não pode ser desfeita.`);
+            
+            if (confirmDelete) {
+                employees = employees.filter(emp => emp.id !== employeeId);
+                saveData();
+                updateEmployeeList();
+                updateDisplay(); // Atualiza dashboard e relatórios
+                showMessage(`Empregado "${employee.name}" foi excluído com sucesso.`, 'success');
+            }
+        }
+
+        function updateEmployeeList() {
+            updateEmployeeFilters();
+            applyEmployeeFilters();
+        }
+
+        function updateEmployeeFilters() {
+            const sectorFilter = document.getElementById('employeeSectorFilter');
+            const positionFilter = document.getElementById('employeePositionFilter');
+
+            // Limpar opções existentes (exceto "Todos")
+            sectorFilter.innerHTML = '<option value="">Todos os Setores</option>';
+            positionFilter.innerHTML = '<option value="">Todos os Cargos</option>';
+
+            // Obter setores únicos dos empregados
+            const uniqueSectors = [...new Set(employees.map(emp => emp.sector))].sort();
+            uniqueSectors.forEach(sector => {
+                sectorFilter.innerHTML += `<option value="${sector}">${sector}</option>`;
+            });
+
+            // Obter cargos únicos dos empregados
+            const uniquePositions = [...new Set(employees.map(emp => emp.position))].sort();
+            uniquePositions.forEach(position => {
+                positionFilter.innerHTML += `<option value="${position}">${position}</option>`;
+            });
+        }
+
+        function applyEmployeeFilters() {
+            const statusFilter = document.getElementById('employeeStatusFilter').value;
+            const sectorFilter = document.getElementById('employeeSectorFilter').value;
+            const positionFilter = document.getElementById('employeePositionFilter').value;
+            const sortFilter = document.getElementById('employeeSortFilter').value;
+
+            let filteredEmployees = [...employees];
+
+            // Filtrar por status do ASO
+            if (statusFilter === 'vencidos') {
+                filteredEmployees = filteredEmployees.filter(employee => {
+                    const status = getASOStatus(employee.expiryDate);
+                    return status.class === 'vencido';
+                });
+            } else if (statusFilter === 'vencendo') {
+                filteredEmployees = filteredEmployees.filter(employee => {
+                    const status = getASOStatus(employee.expiryDate);
+                    return status.class === 'vencendo';
+                });
+            } else if (statusFilter === 'criticos') {
+                filteredEmployees = filteredEmployees.filter(employee => {
+                    const status = getASOStatus(employee.expiryDate);
+                    return status.class === 'vencido' || status.class === 'vencendo';
+                });
+            } else if (statusFilter === 'em-dia') {
+                filteredEmployees = filteredEmployees.filter(employee => {
+                    const status = getASOStatus(employee.expiryDate);
+                    return status.class === 'em-dia';
+                });
+            }
+
+            // Filtrar por setor
+            if (sectorFilter) {
+                filteredEmployees = filteredEmployees.filter(employee => employee.sector === sectorFilter);
+            }
+
+            // Filtrar por cargo
+            if (positionFilter) {
+                filteredEmployees = filteredEmployees.filter(employee => employee.position === positionFilter);
+            }
+
+            // Ordenar
+            filteredEmployees.sort((a, b) => {
+                switch (sortFilter) {
+                    case 'nome':
+                        return a.name.localeCompare(b.name);
+                    case 'setor':
+                        return a.sector.localeCompare(b.sector);
+                    case 'cargo':
+                        return a.position.localeCompare(b.position);
+                    case 'admissao':
+                        return new Date(a.admissionDate) - new Date(b.admissionDate);
+                    case 'vencimento':
+                    default:
+                        return new Date(a.expiryDate) - new Date(b.expiryDate);
+                }
+            });
+
+            // Atualizar contador de filtros
+            updateEmployeeFilterCount(filteredEmployees.length);
+
+            // Renderizar lista filtrada
+            renderFilteredEmployeeList(filteredEmployees);
+        }
+
+        function updateEmployeeFilterCount(count) {
+            const filterCount = document.getElementById('employeeFilterCount');
+            const total = employees.length;
+            
+            if (count === total) {
+                filterCount.textContent = `Mostrando todos os ${total} empregado${total !== 1 ? 's' : ''}`;
+            } else {
+                filterCount.textContent = `Mostrando ${count} de ${total} empregado${total !== 1 ? 's' : ''}`;
+            }
+        }
+
+        function renderFilteredEmployeeList(filteredEmployees) {
+            const list = document.getElementById('employeeList');
+            
+            if (employees.length === 0) {
+                list.innerHTML = '<p style="text-align: center; color: #666;">Nenhum empregado cadastrado</p>';
+                return;
+            }
+
+            if (filteredEmployees.length === 0) {
+                list.innerHTML = '<p style="text-align: center; color: #666; padding: 20px;">Nenhum empregado encontrado com os filtros aplicados.</p>';
+                return;
+            }
+
+            list.innerHTML = filteredEmployees.map(employee => {
+                const status = getASOStatus(employee.expiryDate);
+                const today = new Date();
+                const expiry = new Date(employee.expiryDate);
+                const diffTime = expiry - today;
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+                let urgencyIcon = '';
+                if (status.class === 'vencido') {
+                    urgencyIcon = '🚨';
+                } else if (diffDays <= 10) {
+                    urgencyIcon = '⚠️';
+                } else if (diffDays <= 20) {
+                    urgencyIcon = '⏰';
+                }
+
+                return `
+                    <div class="employee-item" style="border-left-color: ${status.class === 'vencido' ? '#c62828' : status.class === 'vencendo' ? '#f57c00' : '#228B22'};">
+                        <div class="employee-info">
+                            <h4>${urgencyIcon} ${employee.name}</h4>
+                            <p><strong>Cargo:</strong> ${employee.position} | <strong>Setor:</strong> ${employee.sector}</p>
+                            <p><strong>Tipo ASO:</strong> ${employee.asoType || 'Não informado'} | <strong>Admissão:</strong> ${formatDate(employee.admissionDate)}</p>
+                            <p><strong>Data ASO:</strong> ${formatDate(employee.asoDate)}</p>
+                            <p><strong>Vencimento ASO:</strong> ${formatDate(employee.expiryDate)}</p>
+                            ${status.class === 'vencido' ? 
+                                `<p style="color: #c62828; font-weight: bold;">⚠️ Vencido há ${Math.abs(diffDays)} dia${Math.abs(diffDays) !== 1 ? 's' : ''}</p>` : 
+                                status.class === 'vencendo' ? 
+                                `<p style="color: #f57c00; font-weight: bold;">⏰ Vence em ${diffDays} dia${diffDays !== 1 ? 's' : ''}</p>` : ''
+                            }
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <div class="status ${status.class}">${status.text}</div>
+                            <button class="btn-edit" onclick="editEmployee(${employee.id})" title="Editar empregado">✏️</button>
+                            <button class="btn-delete" onclick="deleteEmployee(${employee.id})" title="Excluir empregado">🗑️</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function clearEmployeeFilters() {
+            document.getElementById('employeeStatusFilter').value = '';
+            document.getElementById('employeeSectorFilter').value = '';
+            document.getElementById('employeePositionFilter').value = '';
+            document.getElementById('employeeSortFilter').value = 'nome';
+            applyEmployeeFilters();
+        }
+
+        function getASOStatus(expiryDate) {
+            const today = new Date();
+            const expiry = new Date(expiryDate);
+            const diffTime = expiry - today;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+            if (diffDays < 0) {
+                return { class: 'vencido', text: 'Vencido', critical: true };
+            } else if (diffDays <= 20) {
+                return { class: 'vencendo', text: `Vence em ${diffDays} dias`, critical: true };
+            } else if (diffDays <= 30) {
+                return { class: 'vencendo', text: `Vence em ${diffDays} dias`, critical: false };
+            } else {
+                return { class: 'em-dia', text: 'Em dia', critical: false };
+            }
+        }
+
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('pt-BR');
+        }
+
+        // Atualização de displays
+        function updateDisplay() {
+            updateCompanyDisplay();
+            updateStats();
+            updateQuickEmployeeList();
+        }
+
+        function updateCompanyDisplay() {
+            const companyDisplay = `
+                <p><strong>Empresa:</strong> ${companyData.name}</p>
+                <p><strong>CNPJ:</strong> ${companyData.cnpj}</p>
+                <p><strong>E-mail:</strong> ${companyData.email}</p>
+                <p><strong>Endereço:</strong> ${companyData.address}</p>
+                <p><strong>Responsável:</strong> ${companyData.responsible.name} - ${companyData.responsible.position}</p>
+                <p><strong>E-mail Responsável:</strong> ${companyData.responsible.email}</p>
+            `;
+            
+            document.getElementById('companyDisplay').innerHTML = companyDisplay;
+            document.getElementById('reportCompanyDisplay').innerHTML = companyDisplay;
+        }
+
+        function updateStats() {
+            let vencidos = 0, emDia = 0, vencendo = 0;
+
+            employees.forEach(employee => {
+                const status = getASOStatus(employee.expiryDate);
+                if (status.class === 'vencido') vencidos++;
+                else if (status.class === 'vencendo') vencendo++;
+                else emDia++;
+            });
+
+            document.getElementById('vencidosCount').textContent = vencidos;
+            document.getElementById('emDiaCount').textContent = emDia;
+            document.getElementById('vencendoCount').textContent = vencendo;
+
+            document.getElementById('reportVencidosCount').textContent = vencidos;
+            document.getElementById('reportVencendoCount').textContent = vencendo;
+            document.getElementById('reportCriticosCount').textContent = vencidos + vencendo;
+
+            // Atualizar gráfico
+            updateChart(vencidos, emDia, vencendo);
+        }
+
+        // Funções de filtros para relatórios
+        function updateReportFilters() {
+            const sectorFilter = document.getElementById('sectorFilter');
+            const positionFilter = document.getElementById('positionFilter');
+
+            // Limpar opções existentes (exceto "Todos")
+            sectorFilter.innerHTML = '<option value="">Todos os Setores</option>';
+            positionFilter.innerHTML = '<option value="">Todos os Cargos</option>';
+
+            // Obter setores únicos dos empregados
+            const uniqueSectors = [...new Set(employees.map(emp => emp.sector))].sort();
+            uniqueSectors.forEach(sector => {
+                sectorFilter.innerHTML += `<option value="${sector}">${sector}</option>`;
+            });
+
+            // Obter cargos únicos dos empregados
+            const uniquePositions = [...new Set(employees.map(emp => emp.position))].sort();
+            uniquePositions.forEach(position => {
+                positionFilter.innerHTML += `<option value="${position}">${position}</option>`;
+            });
+        }
+
+        function applyFilters() {
+            const statusFilter = document.getElementById('statusFilter').value;
+            const sectorFilter = document.getElementById('sectorFilter').value;
+            const positionFilter = document.getElementById('positionFilter').value;
+            const sortFilter = document.getElementById('sortFilter').value;
+
+            let filteredEmployees = [...employees];
+
+            // Filtrar por status
+            if (statusFilter === 'vencidos') {
+                filteredEmployees = filteredEmployees.filter(employee => {
+                    const status = getASOStatus(employee.expiryDate);
+                    return status.class === 'vencido';
+                });
+            } else if (statusFilter === 'vencendo') {
+                filteredEmployees = filteredEmployees.filter(employee => {
+                    const status = getASOStatus(employee.expiryDate);
+                    return status.class === 'vencendo';
+                });
+            } else if (statusFilter === 'criticos') {
+                filteredEmployees = filteredEmployees.filter(employee => {
+                    const status = getASOStatus(employee.expiryDate);
+                    return status.class === 'vencido' || status.class === 'vencendo';
+                });
+            }
+
+            // Filtrar por setor
+            if (sectorFilter) {
+                filteredEmployees = filteredEmployees.filter(employee => employee.sector === sectorFilter);
+            }
+
+            // Filtrar por cargo
+            if (positionFilter) {
+                filteredEmployees = filteredEmployees.filter(employee => employee.position === positionFilter);
+            }
+
+            // Ordenar
+            filteredEmployees.sort((a, b) => {
+                switch (sortFilter) {
+                    case 'nome':
+                        return a.name.localeCompare(b.name);
+                    case 'setor':
+                        return a.sector.localeCompare(b.sector);
+                    case 'cargo':
+                        return a.position.localeCompare(b.position);
+                    case 'vencimento':
+                    default:
+                        return new Date(a.expiryDate) - new Date(b.expiryDate);
+                }
+            });
+
+            // Atualizar título do relatório
+            updateReportTitle(statusFilter, filteredEmployees.length);
+
+            // Renderizar lista filtrada
+            renderFilteredEmployees(filteredEmployees);
+        }
+
+        function updateReportTitle(statusFilter, count) {
+            const reportTitle = document.getElementById('reportTitle');
+            const reportCount = document.getElementById('reportCount');
+
+            let title = '';
+            switch (statusFilter) {
+                case 'vencidos':
+                    title = 'Relatório de ASOs Vencidos';
+                    break;
+                case 'vencendo':
+                    title = 'Relatório de ASOs Vencendo em 30 dias';
+                    break;
+                case 'criticos':
+                    title = 'Relatório de ASOs Críticos';
+                    break;
+                case 'todos':
+                    title = 'Relatório Completo de ASOs';
+                    break;
+                default:
+                    title = 'Relatório de ASOs';
+            }
+
+            reportTitle.textContent = title;
+            reportCount.textContent = `(${count} empregado${count !== 1 ? 's' : ''})`;
+        }
+
+        function renderFilteredEmployees(filteredEmployees) {
+            const reportList = document.getElementById('reportEmployeeList');
+
+            if (filteredEmployees.length === 0) {
+                reportList.innerHTML = '<p style="text-align: center; color: #666; padding: 20px;">Nenhum empregado encontrado com os filtros aplicados.</p>';
+                return;
+            }
+
+            const employeeHTML = filteredEmployees.map((employee, index) => {
+                const status = getASOStatus(employee.expiryDate);
+                const today = new Date();
+                const expiry = new Date(employee.expiryDate);
+                const diffTime = expiry - today;
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+                let urgencyIcon = '';
+                if (status.class === 'vencido') {
+                    urgencyIcon = '🚨';
+                } else if (diffDays <= 10) {
+                    urgencyIcon = '⚠️';
+                } else if (diffDays <= 20) {
+                    urgencyIcon = '⏰';
+                }
+
+                return `
+                    <div class="employee-item" style="border-left-color: ${status.class === 'vencido' ? '#c62828' : status.class === 'vencendo' ? '#f57c00' : '#228B22'};">
+                        <div class="employee-info">
+                            <h4>${urgencyIcon} ${employee.name}</h4>
+                            <p><strong>Cargo:</strong> ${employee.position} | <strong>Setor:</strong> ${employee.sector}</p>
+                            <p><strong>Tipo ASO:</strong> ${employee.asoType || 'Não informado'} | <strong>Admissão:</strong> ${formatDate(employee.admissionDate)}</p>
+                            <p><strong>Data ASO:</strong> ${formatDate(employee.asoDate)}</p>
+                            <p><strong>Vencimento ASO:</strong> ${formatDate(employee.expiryDate)}</p>
+                            ${status.class === 'vencido' ? 
+                                `<p style="color: #c62828; font-weight: bold;">⚠️ Vencido há ${Math.abs(diffDays)} dia${Math.abs(diffDays) !== 1 ? 's' : ''}</p>` : 
+                                status.class === 'vencendo' ? 
+                                `<p style="color: #f57c00; font-weight: bold;">⏰ Vence em ${diffDays} dia${diffDays !== 1 ? 's' : ''}</p>` : ''
+                            }
+                        </div>
+                        <div class="status ${status.class}">${status.text}</div>
+                    </div>
+                `;
+            }).join('');
+
+            reportList.innerHTML = employeeHTML;
+        }
+
+        function clearFilters() {
+            document.getElementById('statusFilter').value = 'vencidos';
+            document.getElementById('sectorFilter').value = '';
+            document.getElementById('positionFilter').value = '';
+            document.getElementById('sortFilter').value = 'vencimento';
+            applyFilters();
+        }
+
+        // Funções de exportação
+        function exportReportText() {
+            const statusFilter = document.getElementById('statusFilter').value;
+            const sectorFilter = document.getElementById('sectorFilter').value;
+            const positionFilter = document.getElementById('positionFilter').value;
+
+            let filteredEmployees = [...employees];
+
+            // Aplicar os mesmos filtros
+            if (statusFilter === 'vencidos') {
+                filteredEmployees = filteredEmployees.filter(employee => {
+                    const status = getASOStatus(employee.expiryDate);
+                    return status.class === 'vencido';
+                });
+            } else if (statusFilter === 'vencendo') {
+                filteredEmployees = filteredEmployees.filter(employee => {
+                    const status = getASOStatus(employee.expiryDate);
+                    return status.class === 'vencendo';
+                });
+            } else if (statusFilter === 'criticos') {
+                filteredEmployees = filteredEmployees.filter(employee => {
+                    const status = getASOStatus(employee.expiryDate);
+                    return status.class === 'vencido' || status.class === 'vencendo';
+                });
+            }
+
+            if (sectorFilter) {
+                filteredEmployees = filteredEmployees.filter(employee => employee.sector === sectorFilter);
+            }
+
+            if (positionFilter) {
+                filteredEmployees = filteredEmployees.filter(employee => employee.position === positionFilter);
+            }
+
+            // Gerar texto do relatório
+            let reportText = `RELATÓRIO DE ASOs - ${companyData.name}\n`;
+            reportText += `CNPJ: ${companyData.cnpj}\n`;
+            reportText += `Data: ${new Date().toLocaleDateString('pt-BR')}\n`;
+            reportText += `Responsável: ${companyData.responsible.name}\n\n`;
+            reportText += `FILTROS APLICADOS:\n`;
+            reportText += `Status: ${document.getElementById('statusFilter').selectedOptions[0].text}\n`;
+            if (sectorFilter) reportText += `Setor: ${sectorFilter}\n`;
+            if (positionFilter) reportText += `Cargo: ${positionFilter}\n`;
+            reportText += `\nTOTAL DE EMPREGADOS: ${filteredEmployees.length}\n`;
+            reportText += `${'='.repeat(50)}\n\n`;
+
+            filteredEmployees.forEach((employee, index) => {
+                const status = getASOStatus(employee.expiryDate);
+                reportText += `${index + 1}. ${employee.name}\n`;
+                reportText += `   Cargo: ${employee.position}\n`;
+                reportText += `   Setor: ${employee.sector}\n`;
+                reportText += `   Admissão: ${formatDate(employee.admissionDate)}\n`;
+                reportText += `   ASO: ${formatDate(employee.asoDate)}\n`;
+                reportText += `   Vencimento: ${formatDate(employee.expiryDate)}\n`;
+                reportText += `   Status: ${status.text}\n\n`;
+            });
+
+            reportText += `${'='.repeat(50)}\n`;
+            reportText += `Prevst Tecnologia - contatoprevst@gmail.com\n`;
+            reportText += `2025 - Todos os direitos reservados`;
+
+            // Criar e baixar arquivo
+            const blob = new Blob([reportText], { type: 'text/plain;charset=utf-8' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `relatorio_aso_${new Date().toISOString().split('T')[0]}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+        }
+
+        function printReport() {
+            const statusFilter = document.getElementById('statusFilter').value;
+            const reportTitle = document.getElementById('reportTitle').textContent;
+            const reportCount = document.getElementById('reportCount').textContent;
+            const reportContent = document.getElementById('reportEmployeeList').innerHTML;
+
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>Relatório ASO - ${companyData.name}</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; margin: 20px; }
+                        .header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid #228B22; padding-bottom: 15px; }
+                        .company-info { margin-bottom: 20px; }
+                        .employee-item { margin-bottom: 15px; padding: 10px; border: 1px solid #ddd; border-radius: 5px; }
+                        .employee-info h4 { color: #228B22; margin-bottom: 5px; }
+                        .status { display: inline-block; padding: 3px 8px; border-radius: 10px; font-size: 11px; font-weight: bold; }
+                        .status.vencido { background-color: #ffebee; color: #c62828; }
+                        .status.vencendo { background-color: #fff3e0; color: #f57c00; }
+                        .status.em-dia { background-color: #e8f5e8; color: #2e7d32; }
+                        @media print { body { margin: 0; } }
+                    </style>
+                </head>
+                <body>
+                    <div class="header">
+                        <h1>RELATÓRIO DE ASOs</h1>
+                        <h2>${reportTitle} ${reportCount}</h2>
+                    </div>
+                    <div class="company-info">
+                        <p><strong>Empresa:</strong> ${companyData.name}</p>
+                        <p><strong>CNPJ:</strong> ${companyData.cnpj}</p>
+                        <p><strong>Responsável:</strong> ${companyData.responsible.name}</p>
+                        <p><strong>Data do Relatório:</strong> ${new Date().toLocaleDateString('pt-BR')}</p>
+                    </div>
+                    <div class="content">
+                        ${reportContent}
+                    </div>
+                    <div style="margin-top: 30px; text-align: center; font-size: 12px; color: #666;">
+                        Prevst Tecnologia - contatoprevst@gmail.com - 2025
+                    </div>
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+            printWindow.print();
+        }
+
+        function updateChart(vencidos, emDia, vencendo) {
+            const ctx = document.getElementById('asoChart').getContext('2d');
+            
+            // Destruir gráfico anterior se existir
+            if (asoChart) {
+                asoChart.destroy();
+            }
+
+            // Verificar se há dados para mostrar
+            const total = vencidos + emDia + vencendo;
+            
+            if (total === 0) {
+                // Mostrar gráfico vazio com mensagem
+                asoChart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Nenhum dado'],
+                        datasets: [{
+                            data: [1],
+                            backgroundColor: ['#e0e0e0'],
+                            borderColor: ['#228B22'],
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                enabled: false
+                            }
+                        }
+                    }
+                });
+                
+                // Adicionar texto no centro
+                const centerText = 'Nenhum\nempregado\ncadastrado';
+                ctx.save();
+                ctx.font = '14px Arial';
+                ctx.fillStyle = '#666';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                const lines = centerText.split('\n');
+                lines.forEach((line, index) => {
+                    ctx.fillText(line, ctx.canvas.width / 2, (ctx.canvas.height / 2) + (index - 1) * 20);
+                });
+                ctx.restore();
+                
+                return;
+            }
+
+            // Criar gráfico com dados
+            asoChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Vencidos', 'Em Dia', 'Vencendo em 30 dias'],
+                    datasets: [{
+                        data: [vencidos, emDia, vencendo],
+                        backgroundColor: [
+                            '#c62828', // Vermelho para vencidos
+                            '#2e7d32', // Verde para em dia
+                            '#f57c00'  // Laranja para vencendo
+                        ],
+                        borderColor: ['#228B22', '#228B22', '#228B22'],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 15,
+                                font: {
+                                    size: 12
+                                },
+                                color: '#228B22'
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.parsed;
+                                    const percentage = ((value / total) * 100).toFixed(1);
+                                    return `${label}: ${value} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateQuickEmployeeList() {
+            const list = document.getElementById('quickEmployeeList');
+            
+            if (employees.length === 0) {
+                const emptyMessage = '<p style="text-align: center; color: #666;">Nenhum empregado cadastrado</p>';
+                list.innerHTML = emptyMessage;
+                updateReportFilters();
+                applyFilters();
+                return;
+            }
+
+            const employeeHTML = employees.slice(0, 5).map(employee => {
+                const status = getASOStatus(employee.expiryDate);
+                return `
+                    <div class="employee-item">
+                        <div class="employee-info">
+                            <h4>${employee.name}</h4>
+                            <p><strong>Cargo:</strong> ${employee.position} | <strong>Tipo ASO:</strong> ${employee.asoType || 'Não informado'}</p>
+                            <p><strong>Vencimento ASO:</strong> ${formatDate(employee.expiryDate)}</p>
+                        </div>
+                        <div class="status ${status.class}">${status.text}</div>
+                    </div>
+                `;
+            }).join('');
+
+            list.innerHTML = employeeHTML;
+            updateEmployeeList();
+            updateReportFilters();
+            applyFilters();
+        }
+
+        // Modal para novos cargos/setores
+        function addNewPosition() {
+            modalType = 'position';
+            document.getElementById('modalTitle').textContent = 'Adicionar Novo Cargo';
+            document.getElementById('modalLabel').textContent = 'Nome do Cargo:';
+            document.getElementById('modalInput').value = '';
+            document.getElementById('modal').style.display = 'block';
+        }
+
+        function addNewSector() {
+            modalType = 'sector';
+            document.getElementById('modalTitle').textContent = 'Adicionar Novo Setor';
+            document.getElementById('modalLabel').textContent = 'Nome do Setor:';
+            document.getElementById('modalInput').value = '';
+            document.getElementById('modal').style.display = 'block';
+        }
+
+        function closeModal() {
+            document.getElementById('modal').style.display = 'none';
+        }
+
+        function saveModalData() {
+            const value = document.getElementById('modalInput').value.trim();
+            if (!value) {
+                showMessage('Por favor, digite um nome válido.', 'warning');
+                return;
+            }
+
+            if (modalType === 'position') {
+                if (!positions.includes(value)) {
+                    positions.push(value);
+                    saveData();
+                    populateSelects();
+                    document.getElementById('employeePosition').value = value;
+                }
+            } else if (modalType === 'sector') {
+                if (!sectors.includes(value)) {
+                    sectors.push(value);
+                    saveData();
+                    populateSelects();
+                    document.getElementById('employeeSector').value = value;
+                }
+            }
+
+            closeModal();
+        }
+
+        // Compartilhamento via WhatsApp
+        function shareEmployeesWhatsApp() {
+            if (employees.length === 0) {
+                showMessage('Não há empregados cadastrados para compartilhar.', 'warning');
+                return;
+            }
+
+            let message = `*LISTA DE EMPREGADOS - CONTROLE ASO*\n\n`;
+            message += `*Empresa:* ${companyData.name}\n`;
+            message += `*CNPJ:* ${companyData.cnpj}\n`;
+            message += `*Data:* ${new Date().toLocaleDateString('pt-BR')}\n`;
+            message += `*Total de Empregados:* ${employees.length}\n\n`;
+            message += `----------------------------------------\n\n`;
+
+            employees.forEach((employee, index) => {
+                const status = getASOStatus(employee.expiryDate);
+
+                message += `${index + 1}. *${employee.name}*\n`;
+                message += `   Cargo: ${employee.position}\n`;
+                message += `   Setor: ${employee.sector}\n`;
+                message += `   Tipo ASO: ${employee.asoType || 'Não informado'}\n`;
+                message += `   Admissão: ${formatDate(employee.admissionDate)}\n`;
+                message += `   ASO: ${formatDate(employee.asoDate)}\n`;
+                message += `   Vencimento: ${formatDate(employee.expiryDate)}\n`;
+                message += `   Status: ${status.text}\n\n`;
+            });
+
+            message += `----------------------------------------\n`;
+            message += `Prevst Tecnologia - contatoprevst@gmail.com\n`;
+            message += `2025 - Todos os direitos reservados`;
+
+            const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
+            window.open(whatsappUrl, '_blank');
+        }
+
+        function shareReportWhatsApp() {
+            // Calcular estatísticas
+            let vencidos = 0, emDia = 0, vencendo = 0;
+            employees.forEach(employee => {
+                const status = getASOStatus(employee.expiryDate);
+                if (status.class === 'vencido') vencidos++;
+                else if (status.class === 'vencendo') vencendo++;
+                else emDia++;
+            });
+
+            // Filtrar apenas empregados com ASOs críticos
+            const criticalEmployees = employees.filter(employee => {
+                const status = getASOStatus(employee.expiryDate);
+                return status.class === 'vencido' || status.class === 'vencendo';
+            });
+
+            let message = `*RELATÓRIO DE ASOs CRÍTICOS*\n\n`;
+            message += `*INFORMAÇÕES DA EMPRESA*\n`;
+            message += `Nome: ${companyData.name}\n`;
+            message += `CNPJ: ${companyData.cnpj}\n`;
+            message += `E-mail: ${companyData.email}\n`;
+            message += `Endereço: ${companyData.address}\n\n`;
+            
+            message += `*RESPONSÁVEL PELO CONTROLE*\n`;
+            message += `Nome: ${companyData.responsible.name}\n`;
+            message += `Cargo: ${companyData.responsible.position}\n`;
+            message += `E-mail: ${companyData.responsible.email}\n\n`;
+            
+            message += `*RESUMO GERAL*\n`;
+            message += `ASOs Vencidos: ${vencidos}\n`;
+            message += `ASOs Vencendo em 30 dias: ${vencendo}\n`;
+            message += `ASOs Críticos: ${criticalEmployees.length}\n`;
+            message += `Total de Empregados: ${employees.length}\n`;
+            message += `Data do Relatório: ${new Date().toLocaleDateString('pt-BR')}\n\n`;
+
+            if (criticalEmployees.length > 0) {
+                message += `----------------------------------------\n`;
+                message += `*ASOs QUE PRECISAM DE ATENÇÃO*\n\n`;
+
+                criticalEmployees.forEach((employee, index) => {
+                    const status = getASOStatus(employee.expiryDate);
+
+                    message += `${index + 1}. *${employee.name}*\n`;
+                    message += `   ${employee.position} - ${employee.sector}\n`;
+                    message += `   Tipo ASO: ${employee.asoType || 'Não informado'}\n`;
+                    message += `   Admissão: ${formatDate(employee.admissionDate)}\n`;
+                    message += `   ASO: ${formatDate(employee.asoDate)}\n`;
+                    message += `   Vencimento: ${formatDate(employee.expiryDate)}\n`;
+                    message += `   Status: ${status.text}\n\n`;
+                });
+            } else {
+                message += `----------------------------------------\n`;
+                message += `*PARABÉNS!*\n`;
+                message += `Todos os ASOs estão em dia!\n\n`;
+            }
+
+            message += `----------------------------------------\n`;
+            message += `Prevst Tecnologia - contatoprevst@gmail.com\n`;
+            message += `2025 - Todos os direitos reservados`;
+
+            const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
+            window.open(whatsappUrl, '_blank');
+        }
+
+        // Sistema de notificações
+        function checkAndShowNotifications() {
+            if (employees.length === 0) return;
+
+            const criticalEmployees = employees.filter(employee => {
+                const status = getASOStatus(employee.expiryDate);
+                return status.critical;
+            });
+
+            if (criticalEmployees.length > 0) {
+                showNotification(criticalEmployees);
+            }
+        }
+
+        function showNotification(criticalEmployees) {
+            const vencidos = criticalEmployees.filter(emp => {
+                const status = getASOStatus(emp.expiryDate);
+                return status.class === 'vencido';
+            });
+
+            const vencendo = criticalEmployees.filter(emp => {
+                const status = getASOStatus(emp.expiryDate);
+                return status.class === 'vencendo';
+            });
+
+            let notificationHTML = '';
+
+            if (vencidos.length > 0) {
+                notificationHTML += `
+                    <div class="notification-section">
+                        <h4>🚨 ASOs Vencidos (${vencidos.length})</h4>
+                `;
+                
+                vencidos.forEach(employee => {
+                    const status = getASOStatus(employee.expiryDate);
+                    notificationHTML += `
+                        <div class="notification-employee">
+                            <div class="notification-employee-name">${employee.name}</div>
+                            <div class="notification-employee-info">
+                                <strong>Cargo:</strong> ${employee.position} | <strong>Setor:</strong> ${employee.sector}<br>
+                                <strong>Tipo ASO:</strong> ${employee.asoType || 'Não informado'}<br>
+                                <strong>Vencimento:</strong> ${formatDate(employee.expiryDate)} | <strong>Status:</strong> ${status.text}
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                notificationHTML += '</div>';
+            }
+
+            if (vencendo.length > 0) {
+                notificationHTML += `
+                    <div class="notification-section">
+                        <h4>⚠️ ASOs Vencendo em 20 dias (${vencendo.length})</h4>
+                `;
+                
+                vencendo.forEach(employee => {
+                    const status = getASOStatus(employee.expiryDate);
+                    notificationHTML += `
+                        <div class="notification-employee warning">
+                            <div class="notification-employee-name">${employee.name}</div>
+                            <div class="notification-employee-info">
+                                <strong>Cargo:</strong> ${employee.position} | <strong>Setor:</strong> ${employee.sector}<br>
+                                <strong>Tipo ASO:</strong> ${employee.asoType || 'Não informado'}<br>
+                                <strong>Vencimento:</strong> ${formatDate(employee.expiryDate)} | <strong>Status:</strong> ${status.text}
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                notificationHTML += '</div>';
+            }
+
+            document.getElementById('notificationBody').innerHTML = notificationHTML;
+            document.getElementById('notificationOverlay').style.display = 'flex';
+        }
+
+        function closeNotification() {
+            document.getElementById('notificationOverlay').style.display = 'none';
+        }
+
+        function goToEmployees() {
+            closeNotification();
+            // Simular clique na aba de empregados
+            const empregadosTab = document.querySelector('.tab:nth-child(2)');
+            empregadosTab.click();
+        }
+
+        // Gerenciamento dos dados da empresa
+        function editCompanyData() {
+            // Preencher os campos do modal com os dados atuais
+            document.getElementById('editCompanyName').value = companyData.name || '';
+            document.getElementById('editCompanyCNPJ').value = companyData.cnpj || '';
+            document.getElementById('editCompanyEmail').value = companyData.email || '';
+            document.getElementById('editCompanyAddress').value = companyData.address || '';
+            document.getElementById('editResponsibleName').value = companyData.responsible?.name || '';
+            document.getElementById('editResponsiblePosition').value = companyData.responsible?.position || '';
+            document.getElementById('editResponsibleEmail').value = companyData.responsible?.email || '';
+
+            // Mostrar o modal
+            document.getElementById('editCompanyModal').style.display = 'block';
+        }
+
+        function closeEditCompanyModal() {
+            document.getElementById('editCompanyModal').style.display = 'none';
+        }
+
+        function saveEditCompany() {
+            const requiredFields = [
+                'editCompanyName', 'editCompanyCNPJ', 'editCompanyEmail', 
+                'editCompanyAddress', 'editResponsibleName', 'editResponsiblePosition', 
+                'editResponsibleEmail'
+            ];
+            
+            for (let field of requiredFields) {
+                if (!document.getElementById(field).value.trim()) {
+                    showMessage('Por favor, preencha todos os campos obrigatórios.', 'warning');
+                    return;
+                }
+            }
+
+            // Atualizar os dados da empresa
+            companyData = {
+                name: document.getElementById('editCompanyName').value,
+                cnpj: document.getElementById('editCompanyCNPJ').value,
+                email: document.getElementById('editCompanyEmail').value,
+                address: document.getElementById('editCompanyAddress').value,
+                responsible: {
+                    name: document.getElementById('editResponsibleName').value,
+                    position: document.getElementById('editResponsiblePosition').value,
+                    email: document.getElementById('editResponsibleEmail').value
+                }
+            };
+
+            saveData();
+            updateDisplay();
+            closeEditCompanyModal();
+            showMessage('Dados da empresa atualizados com sucesso!', 'success');
+        }
+
+        async function deleteCompanyData() {
+            const confirmDelete = await showConfirm(
+                'ATENÇÃO: Esta ação irá apagar TODOS os dados da empresa e empregados!\n\n' +
+                'Tem certeza que deseja continuar?\n\n' +
+                'Esta ação NÃO pode ser desfeita!'
+            );
+            
+            if (confirmDelete) {
+                const doubleConfirm = await showConfirm(
+                    'ÚLTIMA CONFIRMAÇÃO:\n\n' +
+                    'Você está prestes a apagar:\n' +
+                    `• Dados da empresa: ${companyData.name}\n` +
+                    `• ${employees.length} empregado(s) cadastrado(s)\n` +
+                    '• Todos os históricos de ASO\n\n' +
+                    'Digite "CONFIRMAR" na próxima tela para prosseguir.'
+                );
+                
+                if (doubleConfirm) {
+                    const finalConfirm = await showPrompt(
+                        'Para confirmar a exclusão de TODOS os dados, digite: CONFIRMAR'
+                    );
+                    
+                    if (finalConfirm === 'CONFIRMAR') {
+                        // Limpar todos os dados
+                        companyData = {};
+                        employees = [];
+                        positions = ['Auxiliar', 'Técnico', 'Analista', 'Coordenador', 'Gerente'];
+                        sectors = ['Administrativo', 'Operacional', 'Vendas', 'RH', 'TI'];
+                        
+                        // Limpar localStorage
+                        localStorage.removeItem('asoCompanyData');
+                        localStorage.removeItem('asoEmployees');
+                        localStorage.removeItem('asoPositions');
+                        localStorage.removeItem('asoSectors');
+                        
+                        showMessage('Todos os dados foram apagados com sucesso!\n\nVocê será redirecionado para a configuração inicial.', 'success');
+                        
+                        // Voltar para a tela de setup
+                        setTimeout(() => {
+                            document.getElementById('dashboard').classList.add('hidden');
+                            document.getElementById('empregados').classList.add('hidden');
+                            document.getElementById('relatorios').classList.add('hidden');
+                            document.getElementById('setup').style.display = 'block';
+                            
+                            // Limpar campos do setup
+                            document.getElementById('companyName').value = '';
+                            document.getElementById('companyCNPJ').value = '';
+                            document.getElementById('companyEmail').value = '';
+                            document.getElementById('companyAddress').value = '';
+                            document.getElementById('responsibleName').value = '';
+                            document.getElementById('responsiblePosition').value = '';
+                            document.getElementById('responsibleEmail').value = '';
+                            
+                            // Resetar abas
+                            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+                            document.querySelector('.tab').classList.add('active');
+                        }, 2000);
+                    } else {
+                        showMessage('Exclusão cancelada. Dados preservados.', 'info');
+                    }
+                } else {
+                    showMessage('Exclusão cancelada. Dados preservados.', 'info');
+                }
+            }
+        }
+
+        // Sistema de mensagens personalizadas
+        function showMessage(message, type = 'info') {
+            const overlay = document.getElementById('messageOverlay');
+            const content = document.getElementById('messageContent');
+            const icon = document.getElementById('messageIcon');
+            const text = document.getElementById('messageText');
+            const buttons = document.getElementById('messageButtons');
+
+            // Limpar classes anteriores
+            content.className = 'message-content';
+            
+            // Definir ícone e classe baseado no tipo
+            switch (type) {
+                case 'success':
+                    icon.textContent = '✅';
+                    content.classList.add('message-success');
+                    break;
+                case 'warning':
+                    icon.textContent = '⚠️';
+                    content.classList.add('message-warning');
+                    break;
+                case 'error':
+                    icon.textContent = '❌';
+                    content.classList.add('message-error');
+                    break;
+                case 'info':
+                default:
+                    icon.textContent = 'ℹ️';
+                    content.classList.add('message-info');
+                    break;
+            }
+
+            text.textContent = message;
+            buttons.innerHTML = '<button class="btn-notification btn-primary" onclick="closeMessage()">OK</button>';
+            overlay.style.display = 'flex';
+        }
+
+        function showConfirm(message) {
+            return new Promise((resolve) => {
+                const overlay = document.getElementById('messageOverlay');
+                const content = document.getElementById('messageContent');
+                const icon = document.getElementById('messageIcon');
+                const text = document.getElementById('messageText');
+                const buttons = document.getElementById('messageButtons');
+
+                content.className = 'message-content message-warning';
+                icon.textContent = '❓';
+                text.textContent = message;
+                
+                buttons.innerHTML = `
+                    <div class="confirm-buttons">
+                        <button class="btn-confirm btn-confirm-yes" onclick="resolveConfirm(true)">Sim</button>
+                        <button class="btn-confirm btn-confirm-no" onclick="resolveConfirm(false)">Não</button>
+                    </div>
+                `;
+                
+                overlay.style.display = 'flex';
+                
+                window.resolveConfirm = function(result) {
+                    closeMessage();
+                    resolve(result);
+                    delete window.resolveConfirm;
+                };
+            });
+        }
+
+        function showPrompt(message) {
+            return new Promise((resolve) => {
+                const overlay = document.getElementById('messageOverlay');
+                const content = document.getElementById('messageContent');
+                const icon = document.getElementById('messageIcon');
+                const text = document.getElementById('messageText');
+                const buttons = document.getElementById('messageButtons');
+
+                content.className = 'message-content message-info';
+                icon.textContent = '✏️';
+                text.innerHTML = message + '<input type="text" id="promptInput" class="prompt-input" placeholder="Digite aqui...">';
+                
+                buttons.innerHTML = `
+                    <div class="confirm-buttons">
+                        <button class="btn-confirm btn-confirm-yes" onclick="resolvePrompt()">OK</button>
+                        <button class="btn-confirm btn-confirm-no" onclick="resolvePrompt(null)">Cancelar</button>
+                    </div>
+                `;
+                
+                overlay.style.display = 'flex';
+                
+                // Focar no input após um pequeno delay
+                setTimeout(() => {
+                    const input = document.getElementById('promptInput');
+                    if (input) input.focus();
+                }, 100);
+                
+                window.resolvePrompt = function(cancel = false) {
+                    const input = document.getElementById('promptInput');
+                    const result = cancel ? null : (input ? input.value : null);
+                    closeMessage();
+                    resolve(result);
+                    delete window.resolvePrompt;
+                };
+            });
+        }
+
+        function closeMessage() {
+            document.getElementById('messageOverlay').style.display = 'none';
+        }
+
+        // Função para fechar relatório e voltar ao dashboard
+        function closeReportAndGoToDashboard() {
+            // Simular clique na aba do dashboard
+            const dashboardTab = document.querySelector('.tab:first-child');
+            dashboardTab.click();
+        }
+
+        // Fechar modal ao clicar fora
+        window.onclick = function(event) {
+            const modal = document.getElementById('modal');
+            const editModal = document.getElementById('editModal');
+            const editCompanyModal = document.getElementById('editCompanyModal');
+            const notificationOverlay = document.getElementById('notificationOverlay');
+            const messageOverlay = document.getElementById('messageOverlay');
+            
+            if (event.target === modal) {
+                closeModal();
+            }
+            if (event.target === editModal) {
+                closeEditModal();
+            }
+            if (event.target === editCompanyModal) {
+                closeEditCompanyModal();
+            }
+            if (event.target === notificationOverlay) {
+                closeNotification();
+            }
+            if (event.target === messageOverlay) {
+                closeMessage();
+            }
+        }
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'96f4989854e21ab9',t:'MTc1NTIxNzk2MC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
