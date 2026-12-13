@@ -2337,6 +2337,12 @@
                     );
                     
                     if (finalConfirm === 'CONFIRMAR') {
+                        try {
+                            await asoCloud.deleteWorkspace();
+                        } catch (error) {
+                            showMessage('Não foi possível excluir os dados na nuvem. Nenhum dado local foi apagado. ' + error.message, 'error');
+                            return;
+                        }
                         // Limpar todos os dados
                         companyData = {};
                         employees = [];
