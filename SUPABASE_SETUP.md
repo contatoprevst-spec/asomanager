@@ -10,8 +10,9 @@
 1. Reativar o projeto Supabase asocontrol no painel.
 2. Executar o SQL em supabase/migrations/20261213000100_create_aso_workspaces.sql.
 3. Copiar a chave publishable do projeto e inseri-la em www/js/supabase-config.js.
-4. Configurar Site URL e Redirect URLs em Authentication / URL Configuration.
-5. Configurar SMTP próprio antes de usar confirmação de conta e recuperação de senha em produção.
+4. Confirmar que o schema public está habilitado para a Data API (ou expor a tabela nas configurações de API); a partir das mudanças de segurança do Supabase, novas tabelas podem não ser expostas automaticamente. Os GRANTs do SQL não substituem essa configuração.
+5. Configurar Site URL e Redirect URLs em Authentication / URL Configuration.
+6. Configurar SMTP próprio antes de usar confirmação de conta e recuperação de senha em produção.
 
 Nunca coloque a chave secret ou service_role no navegador.
 
