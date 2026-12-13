@@ -7,6 +7,16 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <style>
+.auth-gate{position:fixed;inset:0;z-index:5000;background:#f4f7f5;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
+.auth-card{width:100%;max-width:430px;background:#fff;border:1px solid #d9e5de;border-radius:16px;padding:30px;box-shadow:0 12px 35px rgba(0,0,0,.09)}
+.auth-card h2{color:#176b55;margin-bottom:8px;text-align:center}.auth-card p{color:#5c6962;line-height:1.5;margin-bottom:18px;text-align:center;font-size:14px}
+.auth-card label{display:block;font-weight:600;color:#176b55;margin:12px 0 6px}.auth-card input{width:100%;padding:12px;border:1px solid #b9c9c0;border-radius:7px;font-size:15px}
+.auth-card .btn{width:100%;margin:8px 0 0;background:#176b55}.auth-secondary{background:#edf4f0!important;color:#176b55!important}
+#authFeedback{font-size:13px;min-height:20px;margin:12px 0;color:#9a3412;text-align:center}
+.auth-config-warning{background:#fff7e6;border:1px solid #f1d28a;border-radius:8px;padding:12px;font-size:13px;color:#704d00;line-height:1.5}
+.header{position:relative}.logout-btn{position:absolute;right:12px;top:12px;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:6px;padding:7px 12px;cursor:pointer;font-weight:600}
+@media(max-width:520px){.logout-btn{position:static;margin-top:8px}}
+
         * {
             margin: 0;
             padding: 0;
@@ -611,8 +621,23 @@
     </style>
 </head>
 <body>
+<section id="authGate" class="auth-gate">
+ <div class="auth-card">
+  <h2>ASO Manager</h2><p>Gestão de saúde ocupacional com acesso seguro à sua empresa.</p>
+  <div id="authConfigWarning" class="auth-config-warning" style="display:none"></div>
+  <form id="authForm" onsubmit="asoCloud.submitAuth(event)">
+   <label for="authEmail">E-mail</label><input id="authEmail" type="email" autocomplete="username" required placeholder="seu@email.com">
+   <label for="authPassword">Senha</label><input id="authPassword" type="password" autocomplete="current-password" minlength="8" required placeholder="Mínimo de 8 caracteres">
+   <button id="authSubmit" class="btn" type="submit">Entrar</button>
+  </form>
+  <div id="authFeedback" role="status" aria-live="polite"></div>
+  <button id="authModeButton" class="btn auth-secondary" type="button" onclick="asoCloud.toggleAuthMode()">Criar nova conta</button>
+  <button class="btn auth-secondary" type="button" onclick="asoCloud.sendPasswordReset()">Esqueci minha senha</button>
+ </div>
+</section>
     <div class="header">
         ASO Manager
+        <button class="logout-btn" onclick="asoCloud.signOut()">Sair</button>
     </div>
 
     <div class="tabs">
@@ -1063,6 +1088,9 @@
         Prevst Tecnologia - contatoprevst@gmail.com - Todos os direitos reservados - 2025 ©
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.1"></script>
+    <script src="js/supabase-config.js"></script>
+    <script src="js/aso-cloud.js"></script>
     <script>
         // Dados globais
         let companyData = {};
@@ -1074,26 +1102,62 @@
         let editingEmployeeId = null;
 
         // Inicialização
-        window.onload = function() {
+        window.onload = async function() {
             loadData();
+            try {
+                const auth = await asoCloud.initialize();
+                if (!auth.configured) {
+                    asoCloud.showGate();
+                    asoCloud.setFeedback('Configure a URL e a chave publicável do Supabase em www/js/supabase-config.js para ativar o acesso.');
+                    const warning = document.getElementById('authConfigWarning');
+                    warning.style.display = 'block';
+                    warning.textContent = 'Integração preparada. Falta configurar a chave publicável do Supabase. Nunca use a chave secret ou service_role no navegador.';
+                    return;
+                }
+                if (!auth.user) { asoCloud.showGate(); return; }
+                const remote = await asoCloud.loadWorkspace();
+                if (remote) {
+                    companyData = remote.company_data || {};
+                    employees = remote.employees || [];
+                    positions = remote.positions || ['Auxiliar','Técnico','Analista','Coordenador','Gerente'];
+                    sectors = remote.sectors || ['Administrativo','Operacional','Vendas','RH','TI'];
+                    saveLocalData();
+                } else if (Object.keys(companyData).length || employees.length) {
+                    await asoCloud.saveWorkspace({companyData,employees,positions,sectors});
+                }
+                asoCloud.hideGate();
+                renderAppAfterAuth();
+            } catch (error) {
+                console.error('Falha ao iniciar ASO Manager:', error);
+                asoCloud.showGate();
+                asoCloud.setFeedback('Não foi possível conectar ao Supabase. Verifique o projeto, a migração e sua conexão.', true);
+            }
+        };
+        function renderAppAfterAuth() {
             if (Object.keys(companyData).length === 0) {
                 document.getElementById('setup').style.display = 'block';
+                document.getElementById('dashboard').classList.add('hidden');
             } else {
                 document.getElementById('setup').style.display = 'none';
                 showTab('dashboard');
                 updateDisplay();
-                // Verificar e mostrar notificações após carregar os dados
                 setTimeout(checkAndShowNotifications, 500);
             }
             populateSelects();
-        };
+        }
 
         // Gerenciamento de dados
-        function saveData() {
+        function saveLocalData() {
             localStorage.setItem('asoCompanyData', JSON.stringify(companyData));
             localStorage.setItem('asoEmployees', JSON.stringify(employees));
             localStorage.setItem('asoPositions', JSON.stringify(positions));
             localStorage.setItem('asoSectors', JSON.stringify(sectors));
+        }
+        function saveData() {
+            saveLocalData();
+            if (window.asoCloud && asoCloud.isAuthenticated()) {
+                asoCloud.saveWorkspace({companyData,employees,positions,sectors});
+            }
         }
 
         function loadData() {
