@@ -64,7 +64,14 @@ async function signOut(){
 async function loadWorkspace(){
  if(!client||!currentUser)return null;
  const {data,error}=await client.from('aso_workspaces').select('company_data,employees,positions,sectors').eq('owner_user_id',currentUser.id).maybeSingle();
- if(error)throw error; return data;
+ if(error)throw error;
+ localStorage.setItem('asoCloudOwnerUserId', currentUser.id);
+ return data;
+}
+async function deleteWorkspace(){
+ if(!client||!currentUser)return;
+ const {error}=await client.from('aso_workspaces').delete().eq('owner_user_id',currentUser.id);
+ if(error)throw error;
 }
 function saveWorkspace(snapshot){
  if(!client||!currentUser)return Promise.resolve();
@@ -73,5 +80,5 @@ function saveWorkspace(snapshot){
  .catch(e=>{console.error('Falha ao sincronizar ASO Manager:',e);if(typeof showMessage==='function')showMessage('Dados mantidos neste dispositivo, mas a sincronização na nuvem falhou. Verifique a conexão e a configuração do Supabase.','warning');});
  return saveQueue;
 }
-window.asoCloud={initialize,submitAuth,toggleAuthMode,sendPasswordReset,signOut,loadWorkspace,saveWorkspace,showGate,hideGate,setFeedback:feedback,isAuthenticated:()=>!!currentUser};
+window.asoCloud={initialize,submitAuth,toggleAuthMode,sendPasswordReset,signOut,loadWorkspace,saveWorkspace,deleteWorkspace,showGate,hideGate,setFeedback:feedback,isAuthenticated:()=>!!currentUser};
 })();
